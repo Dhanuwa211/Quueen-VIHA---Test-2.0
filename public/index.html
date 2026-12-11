@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen VIHA - Pair Your Bot</title>
+<style>
+  :root { --bg:#0d0716; --card:#1a1030; --gold:#f5c542; --pink:#d946ef; --text:#f3eaff; --mute:#a99bc4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+    background: radial-gradient(circle at 20% 10%, #3b1470 0%, transparent 45%),
+                radial-gradient(circle at 80% 90%, #6b1456 0%, transparent 45%), var(--bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid #3a2766; border-radius:20px;
+    padding:28px 22px; box-shadow:0 20px 60px rgba(0,0,0,.5); text-align:center; }
+  .crown { font-size:46px; }
+  h1 { font-size:26px; margin:6px 0 4px; background:linear-gradient(90deg,var(--gold),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  p.sub { color:var(--mute); font-size:14px; margin-bottom:22px; }
+  label { display:block; text-align:left; font-size:13px; color:var(--mute); margin-bottom:6px; }
+  input { width:100%; padding:14px; border-radius:12px; border:1px solid #3a2766; background:#120a24;
+    color:var(--text); font-size:16px; outline:none; }
+  input:focus { border-color:var(--pink); }
+  button { width:100%; margin-top:14px; padding:14px; border:0; border-radius:12px; font-size:16px; font-weight:600;
+    cursor:pointer; color:#1b0f30; background:linear-gradient(90deg,var(--gold),var(--pink)); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .code { display:none; margin-top:20px; padding:18px; border-radius:14px; background:#120a24; border:1px dashed var(--gold); }
+  .code small { color:var(--mute); }
+  .code .val { font-size:32px; letter-spacing:4px; font-weight:700; color:var(--gold); margin:8px 0; font-family:ui-monospace,monospace; }
+  .copy { margin-top:6px; padding:8px; font-size:13px; background:#2a1b4d; color:var(--text); }
+  ol { text-align:left; font-size:13px; color:var(--mute); margin:14px 0 0 18px; line-height:1.7; }
+  .err { display:none; margin-top:14px; color:#ff7a8a; font-size:14px; }
+  .owner { margin-top:22px; padding-top:16px; border-top:1px solid #2c1e4d; font-size:13px; color:var(--mute); }
+  .owner a { color:var(--gold); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="crown">👑</div>
+  <h1>Queen VIHA</h1>
+  <p class="sub">WhatsApp Bot — ඔයාගේ number එක pair කරන්න</p>
+
+  <label for="num">WhatsApp Number (country code එක්ක)</label>
+  <input id="num" type="tel" inputmode="numeric" placeholder="94771234567" autocomplete="off">
+  <button id="btn">Get Pairing Code</button>
+
+  <div class="err" id="err"></div>
+
+  <div class="code" id="codeBox">
+    <small>ඔයාගේ Pairing Code</small>
+    <div class="val" id="code">----</div>
+    <button class="copy" id="copy">📋 Copy</button>
+    <ol>
+      <li>WhatsApp → <b>Settings</b> → <b>Linked Devices</b></li>
+      <li><b>Link a Device</b> → <b>Link with phone number instead</b></li>
+      <li>උඩ code එක ඇතුල් කරන්න</li>
+      <li>Connect උනාම WhatsApp එකට message එකක් එයි. <b>.menu</b> ගහන්න 🎉</li>
+    </ol>
+  </div>
+
+  <div class="owner">
+    Owner : <b id="oname">Dhanka Shenak</b><br>
+    ප්‍රශ්න තියෙනවා නම් <a id="olink" href="https://wa.me/94742967661" target="_blank" rel="noopener">wa.me/94742967661</a>
+    <div style="margin-top:8px" id="active"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+fetch("/api/info").then(r => r.json()).then(i => {
+  $("oname").textContent = i.owner;
+  $("olink").href = "https://wa.me/" + i.ownerNumber;
+  $("olink").textContent = "wa.me/" + i.ownerNumber;
+  $("active").textContent = "🟢 Active users: " + i.active;
+}).catch(()=>{});
+
+$("btn").onclick = async () => {
+  $("err").style.display = "none";
+  $("codeBox").style.display = "none";
+  const number = $("num").value.trim();
+  if (!number) { $("err").textContent = "Number එක ඇතුල් කරන්න."; $("err").style.display = "block"; return; }
+  $("btn").disabled = true; $("btn").textContent = "Generating...";
+  try {
+    const r = await fetch("/api/pair", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ number }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    $("code").textContent = d.code;
+    $("codeBox").style.display = "block";
+  } catch (e) {
+    $("err").textContent = "❌ " + e.message; $("err").style.display = "block";
+  }
+  $("btn").disabled = false; $("btn").textContent = "Get Pairing Code";
+};
+$("copy").onclick = () => { navigator.clipboard?.writeText($("code").textContent.replace(/-/g,"")); $("copy").textContent = "✅ Copied"; };
+</script>
+</body>
+</html>
